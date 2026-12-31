@@ -3,96 +3,77 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>戰地直升機救援</title>
+  <title>戰地直升機救援 Chopper Rescue</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
   <style>
-    * {
-      box-sizing: border-box;
-      user-select: none;
-      -webkit-user-select: none;
-    }
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
     html, body {
       margin: 0;
       padding: 0;
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background-color: #0f172a;
+      background: #020617;
       font-family: 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      touch-action: none;
     }
-    canvas {
+    canvas#gameCanvas {
       display: block;
       width: 100%;
       height: 100%;
       cursor: crosshair;
     }
+    .hud-panel {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      backdrop-filter: blur(6px);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    }
     .retro-btn {
-      background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
-      border: 3px solid #fef3c7;
-      box-shadow: 0 6px 0 #92400e, 0 10px 20px rgba(0, 0, 0, 0.5);
+      background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+      border: 2px solid #fef3c7;
+      box-shadow: 0 6px 0 #b45309, 0 10px 20px rgba(0, 0, 0, 0.45);
       transition: transform 0.08s ease, box-shadow 0.08s ease;
     }
-    .retro-btn:hover {
-      background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
-      transform: translateY(-2px);
-      box-shadow: 0 8px 0 #92400e, 0 12px 24px rgba(0, 0, 0, 0.55);
-    }
+    .retro-btn:hover { filter: brightness(1.06); }
     .retro-btn:active {
       transform: translateY(4px);
-      box-shadow: 0 2px 0 #92400e, 0 4px 10px rgba(0, 0, 0, 0.4);
-    }
-    .hud-panel {
-      background: rgba(15, 23, 42, 0.82);
-      border: 2px solid rgba(148, 163, 184, 0.4);
-      backdrop-filter: blur(4px);
-    }
-    .crt-overlay {
-      background: repeating-linear-gradient(
-        0deg,
-        rgba(0, 0, 0, 0.08) 0px,
-        rgba(0, 0, 0, 0.08) 1px,
-        transparent 1px,
-        transparent 3px
-      );
-      pointer-events: none;
+      box-shadow: 0 2px 0 #b45309, 0 4px 10px rgba(0, 0, 0, 0.4);
     }
   </style>
 </head>
-<body class="relative w-screen h-screen overflow-hidden bg-slate-950 text-white">
+<body class="bg-slate-950 text-white">
 
-  <!-- 主遊戲畫布 -->
+  <!-- 遊戲主畫布 -->
   <canvas id="gameCanvas"></canvas>
-
-  <!-- 復古掃描線濾鏡 -->
-  <div class="crt-overlay fixed inset-0 z-10"></div>
 
   <!-- 上方狀態列 HUD -->
   <header id="hud" class="fixed top-0 left-0 right-0 z-20 px-3 py-2 flex flex-wrap items-center justify-between gap-2 pointer-events-none hidden">
     <!-- 左側數值 -->
     <div class="flex flex-wrap items-center gap-2 sm:gap-3">
       <div class="hud-panel rounded-lg px-3 py-1.5 flex items-center gap-2">
-        <span class="text-xs text-purple-400 font-bold tracking-wider">關卡</span>
-        <span id="hudLevel" class="text-lg sm:text-xl font-black text-purple-300 tabular-nums">1</span>
+        <span class="text-xs text-purple-400 font-bold tracking-wider">時間 TIME</span>
+        <span id="hudTime" class="text-lg sm:text-xl font-black text-purple-300 tabular-nums">0s</span>
       </div>
       <div class="hud-panel rounded-lg px-3 py-1.5 flex items-center gap-2">
-        <span class="text-xs text-amber-400 font-bold tracking-wider">分數</span>
+        <span class="text-xs text-amber-400 font-bold tracking-wider">分數 SCORE</span>
         <span id="hudScore" class="text-lg sm:text-xl font-black text-white tabular-nums">0</span>
       </div>
       <div class="hud-panel rounded-lg px-3 py-1.5 flex items-center gap-2">
-        <span class="text-xs text-emerald-400 font-bold">機上</span>
+        <span class="text-xs text-emerald-400 font-bold">機上 LOAD</span>
         <span id="hudOnboard" class="text-lg sm:text-xl font-black text-emerald-300 tabular-nums">0/8</span>
       </div>
       <div class="hud-panel rounded-lg px-3 py-1.5 flex items-center gap-2">
-        <span class="text-xs text-sky-400 font-bold">已救出</span>
+        <span class="text-xs text-sky-400 font-bold">已救 SAVED</span>
         <span id="hudRescued" class="text-lg sm:text-xl font-black text-sky-300 tabular-nums">0</span>
       </div>
       <div class="hud-panel rounded-lg px-3 py-1.5 flex items-center gap-2">
-        <span class="text-xs text-yellow-300 font-bold">待救援</span>
+        <span class="text-xs text-yellow-300 font-bold">待救 WAIT</span>
         <span id="hudRemaining" class="text-lg sm:text-xl font-black text-yellow-200 tabular-nums">0</span>
       </div>
       <div class="hud-panel rounded-lg px-3 py-1.5 flex items-center gap-1.5">
-        <span class="text-xs text-rose-400 font-bold mr-1">裝甲</span>
+        <span class="text-xs text-rose-400 font-bold mr-1">生命 HP</span>
         <div id="hudHp" class="flex items-center gap-1"></div>
       </div>
     </div>
@@ -102,20 +83,13 @@
       <div class="hud-panel rounded-lg p-1 flex flex-col items-center">
         <canvas id="radarCanvas" width="180" height="36" class="rounded bg-slate-900/90 border border-emerald-500/40"></canvas>
         <div class="flex items-center gap-3 text-[10px] text-slate-300 mt-0.5 leading-none">
-          <span class="flex items-center gap-1"><i class="inline-block w-1.5 h-1.5 rounded-full bg-sky-400"></i>基地</span>
+          <span class="flex items-center gap-1"><i class="inline-block w-1.5 h-1.5 rounded-full bg-white"></i>醫院 BASE</span>
           <span class="flex items-center gap-1"><i class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400"></i>人員</span>
-          <span class="flex items-center gap-1"><i class="inline-block w-1.5 h-1.5 rounded-full bg-rose-500"></i>防空車</span>
+          <span class="flex items-center gap-1"><i class="inline-block w-1.5 h-1.5 rounded-full bg-rose-500"></i>敵軍 AA</span>
         </div>
       </div>
-      <button id="muteBtn" class="hud-panel rounded-lg p-2.5 text-slate-200 hover:text-amber-300 hover:border-amber-400/60 transition" title="切換音效">
-        <svg id="iconSoundOn" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"></path>
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"></path>
-        </svg>
-        <svg id="iconSoundOff" class="w-5 h-5 hidden text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"></path>
-          <path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6"></path>
-        </svg>
+      <button id="muteBtn" class="hud-panel rounded-lg px-3 py-2 text-xs font-bold text-slate-200 hover:bg-slate-800 cursor-pointer">
+        🔊 音效 ON
       </button>
     </div>
   </header>
@@ -124,38 +98,38 @@
   <div id="startScreen" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
     <div class="max-w-lg w-full hud-panel rounded-2xl p-6 sm:p-8 text-center border-2 border-amber-500/50 shadow-2xl">
       <div class="inline-flex items-center justify-center px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold tracking-widest mb-3">
-        復古街機救援任務
+        復古街機無盡救援 • ENDLESS RESCUE
       </div>
       <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-amber-400 drop-shadow mb-2">
         戰地直升機救援
       </h1>
       <p class="text-slate-300 text-sm sm:text-base mb-6">
-        深入敵後戰場，躲避防空火炮，將受困人員安全送回基地停機坪！
+        CHOPPER RESCUE — 躲避防空火炮，將受困人員送回白色醫院基地！
       </p>
 
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left mb-6">
         <div class="bg-slate-900/80 border border-slate-700 rounded-xl p-3">
-          <div class="text-amber-400 font-black text-sm mb-1">電腦 / 手機上升</div>
-          <div class="text-xs text-slate-300">滑鼠左鍵或手指按住起飛／爬升</div>
+          <div class="text-amber-400 font-black text-sm mb-1">上升 UP</div>
+          <div class="text-xs text-slate-300">左鍵 / W / ↑ / 按住螢幕</div>
         </div>
         <div class="bg-slate-900/80 border border-slate-700 rounded-xl p-3">
-          <div class="text-sky-400 font-black text-sm mb-1">下降與著陸</div>
-          <div class="text-xs text-slate-300">滑鼠右鍵加速降落，或放開手指緩降</div>
+          <div class="text-sky-400 font-black text-sm mb-1">下降 DOWN</div>
+          <div class="text-xs text-slate-300">右鍵 / S / ↓ / 放開手指</div>
         </div>
         <div class="bg-slate-900/80 border border-slate-700 rounded-xl p-3">
-          <div class="text-emerald-400 font-black text-sm mb-1">左右移動</div>
-          <div class="text-xs text-slate-300">滑鼠左右移動，或手指按住拖曳</div>
+          <div class="text-emerald-400 font-black text-sm mb-1">左右 MOVE</div>
+          <div class="text-xs text-slate-300">滑鼠拖曳 / A / D / ← / →</div>
         </div>
       </div>
 
-      <div class="bg-slate-900/60 border border-slate-700/80 rounded-xl p-3 mb-6 text-xs text-slate-300 flex items-center justify-around">
-        <span>最大載客：<strong class="text-emerald-300">8 人</strong></span>
-        <span>過關獎勵：<strong class="text-rose-300">+1 裝甲</strong></span>
-        <span>關卡：<strong class="text-purple-300">無限進階</strong></span>
+      <div class="bg-slate-900/60 border border-slate-700/80 rounded-xl p-3 mb-6 text-xs text-slate-300 flex flex-wrap items-center justify-around gap-2">
+        <span>載客 MAX: <strong class="text-emerald-300">8</strong></span>
+        <span>每救 10 人: <strong class="text-rose-300">+1 HP</strong></span>
+        <span>傘兵道具: <strong class="text-amber-300">♥ 回血 / ✚ 上限(8)</strong></span>
       </div>
 
       <button id="startBtn" class="retro-btn w-full sm:w-auto px-10 py-3.5 rounded-xl text-xl font-black text-slate-950 tracking-wider cursor-pointer">
-        開始任務
+        開始任務 START
       </button>
     </div>
   </div>
@@ -163,363 +137,167 @@
   <!-- 遊戲結束結算畫面 -->
   <div id="endScreen" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm hidden">
     <div class="max-w-md w-full hud-panel rounded-2xl p-6 sm:p-8 text-center border-2 border-slate-500/60 shadow-2xl">
-      <h2 id="endTitle" class="text-3xl sm:text-4xl font-black mb-2 text-amber-400">任務完成</h2>
-      <p id="endSubtitle" class="text-slate-300 text-sm mb-6">所有受困人員皆已安全撤離！</p>
+      <h2 id="endTitle" class="text-3xl sm:text-4xl font-black mb-2 text-rose-500 leading-tight">直升機墜毀<br><span class="text-2xl sm:text-3xl tracking-widest">GAME OVER</span></h2>
+      <p id="endSubtitle" class="text-slate-300 text-sm mb-6">生命值耗盡，請重整旗鼓再次出發救援。</p>
 
       <div class="grid grid-cols-2 gap-3 mb-6">
         <div class="bg-slate-900/80 border border-slate-700 rounded-xl p-3">
-          <div class="text-xs text-slate-400 mb-1">最終分數</div>
+          <div class="text-xs text-slate-400 mb-1">最終分數 SCORE</div>
           <div id="endScore" class="text-2xl font-black text-amber-400 tabular-nums">0</div>
         </div>
         <div class="bg-slate-900/80 border border-slate-700 rounded-xl p-3">
-          <div class="text-xs text-slate-400 mb-1">安全救出</div>
+          <div class="text-xs text-slate-400 mb-1">安全救出 SAVED</div>
           <div id="endRescued" class="text-2xl font-black text-sky-400 tabular-nums">0 人</div>
         </div>
         <div class="bg-slate-900/80 border border-slate-700 rounded-xl p-3">
-          <div class="text-xs text-slate-400 mb-1">剩餘人員</div>
-          <div id="endRemaining" class="text-2xl font-black text-yellow-300 tabular-nums">0 人</div>
+          <div class="text-xs text-slate-400 mb-1">存活時間 TIME</div>
+          <div id="endRemaining" class="text-2xl font-black text-yellow-300 tabular-nums">0s</div>
         </div>
         <div class="bg-slate-900/80 border border-slate-700 rounded-xl p-3">
-          <div class="text-xs text-slate-400 mb-1">最高紀錄</div>
+          <div class="text-xs text-slate-400 mb-1">最高紀錄 BEST</div>
           <div id="endHighScore" class="text-2xl font-black text-emerald-400 tabular-nums">0</div>
         </div>
       </div>
 
       <button id="restartBtn" class="retro-btn w-full sm:w-auto px-10 py-3.5 rounded-xl text-xl font-black text-slate-950 tracking-wider cursor-pointer">
-        再玩一次
+        再玩一次 RETRY
       </button>
-    </div>
-  </div>
-
-  <!-- 過關提示浮層 -->
-  <div id="levelBanner" class="fixed inset-0 z-30 flex items-center justify-center pointer-events-none hidden">
-    <div class="hud-panel rounded-2xl px-8 py-6 text-center border-2 border-emerald-400/70 shadow-2xl">
-      <div id="levelBannerTitle" class="text-3xl sm:text-4xl font-black text-emerald-400 mb-1">第 1 關完成！</div>
-      <div id="levelBannerSub" class="text-sm sm:text-base text-slate-200 font-bold">裝甲 +1！即將進入下一關...</div>
     </div>
   </div>
 
   <script>
     (() => {
-      // ==================== 畫布與常數設定 ====================
-      const canvas = document.getElementById('gameCanvas');
-      const ctx = canvas.getContext('2d');
-      const radarCanvas = document.getElementById('radarCanvas');
-      const radarCtx = radarCanvas.getContext('2d');
-
+      // ==================== 基本常數 ====================
       const WORLD_WIDTH = 2800;
       const MAX_CAPACITY = 8;
-      const MAX_HP = 3;
-      const BASE_SURVIVORS = 16;
-      const GROUND_OFFSET = 72; // 距離畫面底部的地面高度
+      const INITIAL_MAX_HP = 3;
+      const MAX_HP_CAP = 8;
+      const BASE_SURVIVORS = 14;
+      const GROUND_OFFSET = 72;
       const BASE_X = 60;
       const BASE_WIDTH = 340;
       const HELIPAD_X = 180;
       const HELIPAD_W = 140;
+      const BARRIER_X = 435;
 
       // DOM 元素
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const radarCanvas = document.getElementById('radarCanvas');
+      const rctx = radarCanvas.getContext('2d');
+
       const hud = document.getElementById('hud');
-      const hudLevel = document.getElementById('hudLevel');
+      const hudTime = document.getElementById('hudTime');
       const hudScore = document.getElementById('hudScore');
       const hudOnboard = document.getElementById('hudOnboard');
       const hudRescued = document.getElementById('hudRescued');
       const hudRemaining = document.getElementById('hudRemaining');
       const hudHp = document.getElementById('hudHp');
+      const muteBtn = document.getElementById('muteBtn');
       const startScreen = document.getElementById('startScreen');
       const endScreen = document.getElementById('endScreen');
-      const levelBanner = document.getElementById('levelBanner');
-      const levelBannerTitle = document.getElementById('levelBannerTitle');
-      const levelBannerSub = document.getElementById('levelBannerSub');
-      const startBtn = document.getElementById('startBtn');
-      const restartBtn = document.getElementById('restartBtn');
-      const muteBtn = document.getElementById('muteBtn');
-      const iconSoundOn = document.getElementById('iconSoundOn');
-      const iconSoundOff = document.getElementById('iconSoundOff');
-
       const endTitle = document.getElementById('endTitle');
       const endSubtitle = document.getElementById('endSubtitle');
       const endScore = document.getElementById('endScore');
       const endRescued = document.getElementById('endRescued');
       const endRemaining = document.getElementById('endRemaining');
       const endHighScore = document.getElementById('endHighScore');
+      const startBtn = document.getElementById('startBtn');
+      const restartBtn = document.getElementById('restartBtn');
 
+      // ==================== 復古 Web Audio 音效系統 ====================
+      class RetroAudio {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+          this.rotorTimer = 0;
+        }
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+        setMuted(m) {
+          this.muted = m;
+        }
+        playTone(freq, endFreq, duration, type = 'square', gainVal = 0.08) {
+          if (this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+          gain.gain.setValueAtTime(gainVal, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        }
+        updateRotor(active, ascending, grounded) {
+          if (this.muted || !this.ctx || !active) return;
+          const interval = ascending ? 0.075 : (grounded ? 0.22 : 0.11);
+          this.rotorTimer -= 0.016;
+          if (this.rotorTimer <= 0) {
+            this.rotorTimer = interval;
+            this.playTone(ascending ? 92 : 68, 38, 0.045, 'triangle', ascending ? 0.038 : 0.022);
+          }
+        }
+        playPickup() {
+          this.playTone(520, 880, 0.12, 'square', 0.07);
+        }
+        playFull() {
+          this.playTone(660, 880, 0.12, 'square', 0.09);
+          setTimeout(() => this.playTone(880, 1180, 0.18, 'square', 0.09), 110);
+        }
+        playScore() {
+          this.playTone(580, 960, 0.14, 'triangle', 0.08);
+        }
+        playCannon() {
+          this.playTone(170, 50, 0.18, 'sawtooth', 0.09);
+        }
+        playHit() {
+          this.playTone(140, 35, 0.28, 'sawtooth', 0.13);
+        }
+        playLevelUp() {
+          this.playTone(440, 660, 0.12, 'triangle', 0.09);
+          setTimeout(() => this.playTone(660, 990, 0.2, 'triangle', 0.09), 120);
+        }
+      }
+
+      const audio = new RetroAudio();
+
+      // ==================== 畫面尺寸與座標 ====================
       let viewW = window.innerWidth;
       let viewH = window.innerHeight;
       let groundY = viewH - GROUND_OFFSET;
       let heli = null;
 
       function resizeCanvas() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
         viewW = window.innerWidth;
         viewH = window.innerHeight;
-        canvas.width = Math.floor(viewW * dpr);
-        canvas.height = Math.floor(viewH * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        canvas.width = viewW;
+        canvas.height = viewH;
         groundY = viewH - GROUND_OFFSET;
-        if (heli) {
-          if (heli.y > groundY - heli.halfH) {
-            heli.y = groundY - heli.halfH;
-          }
+        if (heli && heli.grounded) {
+          heli.y = groundY - heli.halfH;
         }
       }
       window.addEventListener('resize', resizeCanvas);
       resizeCanvas();
 
-      // ==================== Web Audio API 復古音效 ====================
-      class RetroAudio {
-        constructor() {
-          this.ctx = null;
-          this.muted = false;
-          this.rotorOsc = null;
-          this.rotorGain = null;
-          this.lfo = null;
-        }
-        init() {
-          if (this.ctx) {
-            if (this.ctx.state === 'suspended') this.ctx.resume();
-            return;
-          }
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (!AudioCtx) return;
-          this.ctx = new AudioCtx();
-          // 建立螺旋槳持續嗡嗡聲
-          try {
-            this.rotorOsc = this.ctx.createOscillator();
-            this.rotorOsc.type = 'sawtooth';
-            this.rotorOsc.frequency.value = 52;
-
-            const filter = this.ctx.createBiquadFilter();
-            filter.type = 'lowpass';
-            filter.frequency.value = 180;
-
-            this.lfo = this.ctx.createOscillator();
-            this.lfo.frequency.value = 14;
-            const lfoGain = this.ctx.createGain();
-            lfoGain.gain.value = 0.04;
-
-            this.rotorGain = this.ctx.createGain();
-            this.rotorGain.gain.value = 0.0;
-
-            this.rotorOsc.connect(filter);
-            filter.connect(this.rotorGain);
-            this.lfo.connect(lfoGain);
-            lfoGain.connect(this.rotorGain.gain);
-            this.rotorGain.connect(this.ctx.destination);
-
-            this.rotorOsc.start();
-            this.lfo.start();
-          } catch (e) {
-            // 忽略音效初始化錯誤
-          }
-        }
-        setMuted(muted) {
-          this.muted = muted;
-          if (this.rotorGain && this.ctx) {
-            this.rotorGain.gain.setTargetAtTime(muted ? 0 : 0.03, this.ctx.currentTime, 0.05);
-          }
-        }
-        updateRotor(active, ascending, grounded) {
-          if (!this.ctx || !this.rotorOsc || !this.rotorGain) return;
-          const t = this.ctx.currentTime;
-          if (!active || this.muted) {
-            this.rotorGain.gain.setTargetAtTime(0, t, 0.08);
-            return;
-          }
-          const targetVol = ascending ? 0.065 : (grounded ? 0.015 : 0.035);
-          const targetFreq = ascending ? 68 : (grounded ? 38 : 52);
-          const targetLfo = ascending ? 20 : (grounded ? 9 : 14);
-          this.rotorGain.gain.setTargetAtTime(targetVol, t, 0.05);
-          this.rotorOsc.frequency.setTargetAtTime(targetFreq, t, 0.06);
-          this.lfo.frequency.setTargetAtTime(targetLfo, t, 0.06);
-        }
-        playPickup() {
-          if (this.muted || !this.ctx) return;
-          const t = this.ctx.currentTime;
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = 'square';
-          osc.frequency.setValueAtTime(523.25, t);
-          osc.frequency.setValueAtTime(659.25, t + 0.07);
-          osc.frequency.setValueAtTime(783.99, t + 0.14);
-          gain.gain.setValueAtTime(0.09, t);
-          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
-          osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start(t);
-          osc.stop(t + 0.28);
-        }
-        playFull() {
-          if (this.muted || !this.ctx) return;
-          const t = this.ctx.currentTime;
-          const freqs = [880, 1174.66, 1567.98];
-          freqs.forEach((freq, i) => {
-            const osc = this.ctx.createOscillator();
-            const gain = this.ctx.createGain();
-            osc.type = 'square';
-            osc.frequency.setValueAtTime(freq, t + i * 0.06);
-            gain.gain.setValueAtTime(0.1, t + i * 0.06);
-            gain.gain.exponentialRampToValueAtTime(0.001, t + i * 0.06 + 0.16);
-            osc.connect(gain);
-            gain.connect(this.ctx.destination);
-            osc.start(t + i * 0.06);
-            osc.stop(t + i * 0.06 + 0.16);
-          });
-        }
-        playLevelUp() {
-          if (this.muted || !this.ctx) return;
-          const t = this.ctx.currentTime;
-          const notes = [523.25, 659.25, 783.99, 1046.5];
-          notes.forEach((freq, i) => {
-            const osc = this.ctx.createOscillator();
-            const gain = this.ctx.createGain();
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(freq, t + i * 0.08);
-            gain.gain.setValueAtTime(0.12, t + i * 0.08);
-            gain.gain.exponentialRampToValueAtTime(0.001, t + i * 0.08 + 0.28);
-            osc.connect(gain);
-            gain.connect(this.ctx.destination);
-            osc.start(t + i * 0.08);
-            osc.stop(t + i * 0.08 + 0.28);
-          });
-        }
-        playScore() {
-          if (this.muted || !this.ctx) return;
-          const t = this.ctx.currentTime;
-          const notes = [587.33, 880, 1174.66];
-          notes.forEach((freq, i) => {
-            const osc = this.ctx.createOscillator();
-            const gain = this.ctx.createGain();
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(freq, t + i * 0.055);
-            gain.gain.setValueAtTime(0.11, t + i * 0.055);
-            gain.gain.exponentialRampToValueAtTime(0.001, t + i * 0.055 + 0.2);
-            osc.connect(gain);
-            gain.connect(this.ctx.destination);
-            osc.start(t + i * 0.055);
-            osc.stop(t + i * 0.055 + 0.2);
-          });
-        }
-        playCannon() {
-          if (this.muted || !this.ctx) return;
-          const t = this.ctx.currentTime;
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(160, t);
-          osc.frequency.exponentialRampToValueAtTime(42, t + 0.18);
-          gain.gain.setValueAtTime(0.09, t);
-          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
-          osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start(t);
-          osc.stop(t + 0.2);
-        }
-        playExplosion() {
-          if (this.muted || !this.ctx) return;
-          const t = this.ctx.currentTime;
-          const bufferSize = this.ctx.sampleRate * 0.35;
-          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-          const data = buffer.getChannelData(0);
-          for (let i = 0; i < bufferSize; i++) {
-            data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
-          }
-          const noise = this.ctx.createBufferSource();
-          noise.buffer = buffer;
-          const filter = this.ctx.createBiquadFilter();
-          filter.type = 'lowpass';
-          filter.frequency.setValueAtTime(600, t);
-          filter.frequency.exponentialRampToValueAtTime(80, t + 0.35);
-          const gain = this.ctx.createGain();
-          gain.gain.setValueAtTime(0.22, t);
-          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
-          noise.connect(filter);
-          filter.connect(gain);
-          gain.connect(this.ctx.destination);
-          noise.start(t);
-        }
-      }
-      const audio = new RetroAudio();
-
-      muteBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        audio.init();
-        const nextMuted = !audio.muted;
-        audio.setMuted(nextMuted);
-        iconSoundOn.classList.toggle('hidden', nextMuted);
-        iconSoundOff.classList.toggle('hidden', !nextMuted);
-      });
-
-      // ==================== 輸入控制 (滑鼠) ====================
-      const input = {
-        leftDown: false,
-        rightDown: false,
-        mouseX: viewW / 2
-      };
-
-      // 攔截右鍵選單
-      window.addEventListener('contextmenu', (e) => {
-        e.preventDefault();
-      });
-
-      canvas.addEventListener('mousedown', (e) => {
-        audio.init();
-        if (e.button === 0) input.leftDown = true;
-        if (e.button === 2) input.rightDown = true;
-        input.mouseX = e.clientX;
-      });
-
-      window.addEventListener('mouseup', (e) => {
-        if (e.button === 0) input.leftDown = false;
-        if (e.button === 2) input.rightDown = false;
-      });
-
-      window.addEventListener('mousemove', (e) => {
-        input.mouseX = e.clientX;
-      });
-
-      window.addEventListener('blur', () => {
-        input.leftDown = false;
-        input.rightDown = false;
-      });
-
-      // 手機觸控支援：按住起飛／爬升並拖曳左右移動
-      canvas.addEventListener('touchstart', (e) => {
-        e.preventDefault();
-        audio.init();
-        if (e.touches.length > 0) {
-          input.leftDown = true;
-          input.rightDown = false;
-          input.mouseX = e.touches[0].clientX;
-        }
-      }, { passive: false });
-
-      canvas.addEventListener('touchmove', (e) => {
-        e.preventDefault();
-        if (e.touches.length > 0) {
-          input.mouseX = e.touches[0].clientX;
-        }
-      }, { passive: false });
-
-      canvas.addEventListener('touchend', (e) => {
-        e.preventDefault();
-        if (e.touches.length === 0) {
-          input.leftDown = false;
-        } else {
-          input.mouseX = e.touches[0].clientX;
-        }
-      }, { passive: false });
-
-      canvas.addEventListener('touchcancel', () => {
-        input.leftDown = false;
-        input.rightDown = false;
-      });
-
       // ==================== 遊戲狀態與實體 ====================
-      let gameState = 'menu'; // 'menu' | 'playing' | 'levelclear' | 'gameover'
-      let level = 1;
+      let gameState = 'menu';
       let score = 0;
       let highScore = Number(localStorage.getItem('chopper_rescue_high') || 0);
       let rescuedCount = 0;
+      let elapsedTime = 0;
+      let maxHp = INITIAL_MAX_HP;
       let cameraX = 0;
       let shakeTime = 0;
       let shakeMag = 0;
@@ -529,79 +307,212 @@
       let survivors = [];
       let tanks = [];
       let shells = [];
+      let paratroopers = [];
+      let items = [];
+      let paraSpawnTimer = 5;
       let particles = [];
       let floatingTexts = [];
-      let scenery = { mountains: [], buildings: [], trees: [], trenches: [], clouds: [], stars: [] };
+      let scenery = { mountains: [], buildings: [], trees: [], clouds: [], stars: [] };
       let talkTimer = 2.0;
       const SURVIVOR_QUOTES = [
         'help me!',
         'please rescue me',
         'Fuxk U',
-        '救命呀！',
+        'Save me!',
         '快點！',
-        '這裡很危險！',
-        'SOS!'
+        'SOS!',
+        '救命啊！',
+        '我不想死！',
+        'Hurry up!',
+        '快來接我！',
+        '好恐怖...',
+        'Over here!',
+        '別丟下我！',
+        'What took you so long?',
+        '加油！撐住！',
+        'Mayday! Mayday!',
+        '載我一程！',
+        'OMG!'
       ];
+
+      // ==================== 輸入控制（滑鼠 / 鍵盤 / 觸控） ====================
+      const input = {
+        leftDown: false,
+        rightDown: false,
+        touchActive: false,
+        mouseActive: false,
+        mouseX: viewW / 2,
+        keys: { up: false, down: false, left: false, right: false }
+      };
+
+      canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+      canvas.addEventListener('mousedown', e => {
+        audio.init();
+        if (e.button === 0) input.leftDown = true;
+        if (e.button === 2) input.rightDown = true;
+        input.mouseX = e.clientX;
+        input.mouseActive = true;
+      });
+
+      window.addEventListener('mouseup', e => {
+        if (e.button === 0) input.leftDown = false;
+        if (e.button === 2) input.rightDown = false;
+      });
+
+      window.addEventListener('mousemove', e => {
+        input.mouseX = e.clientX;
+        input.mouseActive = true;
+      });
+
+      canvas.addEventListener('touchstart', e => {
+        audio.init();
+        if (e.touches.length > 0) {
+          input.touchActive = true;
+          input.leftDown = true;
+          input.mouseX = e.touches[0].clientX;
+          input.mouseActive = true;
+        }
+      }, { passive: false });
+
+      canvas.addEventListener('touchmove', e => {
+        if (e.touches.length > 0) {
+          e.preventDefault();
+          input.mouseX = e.touches[0].clientX;
+          input.mouseActive = true;
+        }
+      }, { passive: false });
+
+      const endTouch = () => {
+        input.touchActive = false;
+        input.leftDown = false;
+      };
+      canvas.addEventListener('touchend', endTouch);
+      canvas.addEventListener('touchcancel', endTouch);
+
+      window.addEventListener('keydown', e => {
+        const k = e.key.toLowerCase();
+        if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) {
+          audio.init();
+        }
+        if (k === 'w' || k === 'arrowup') input.keys.up = true;
+        if (k === 's' || k === 'arrowdown') input.keys.down = true;
+        if (k === 'a' || k === 'arrowleft') {
+          input.keys.left = true;
+          input.mouseActive = false;
+          input.mouseX = viewW / 2;
+        }
+        if (k === 'd' || k === 'arrowright') {
+          input.keys.right = true;
+          input.mouseActive = false;
+          input.mouseX = viewW / 2;
+        }
+      });
+
+      window.addEventListener('keyup', e => {
+        const k = e.key.toLowerCase();
+        if (k === 'w' || k === 'arrowup') input.keys.up = false;
+        if (k === 's' || k === 'arrowdown') input.keys.down = false;
+        if (k === 'a' || k === 'arrowleft') input.keys.left = false;
+        if (k === 'd' || k === 'arrowright') input.keys.right = false;
+      });
+
+      // ==================== 輔助函式 ====================
+      function spawnExplosion(x, y, count, colors) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 40 + Math.random() * 160;
+          particles.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 40,
+            life: 0.35 + Math.random() * 0.4,
+            maxLife: 0.75,
+            r: 2 + Math.random() * 4,
+            color: colors[i % colors.length]
+          });
+        }
+      }
+
+      function addFloatingText(x, y, text, color = '#ffffff', duration = 1.2) {
+        floatingTexts.push({ x, y, text, color, life: duration, maxLife: duration });
+      }
 
       function createScenery() {
         scenery.mountains = [];
-        for (let x = -100; x < WORLD_WIDTH + 300; x += 220) {
+        for (let x = 0; x < WORLD_WIDTH; x += 180) {
           scenery.mountains.push({
             x,
-            w: 280 + Math.random() * 140,
-            h: 130 + Math.random() * 120,
-            shade: Math.random() > 0.5 ? '#1e293b' : '#273449'
+            w: 220 + Math.random() * 140,
+            h: 90 + Math.random() * 130
           });
         }
-        scenery.clouds = [];
-        for (let i = 0; i < 14; i++) {
-          scenery.clouds.push({
-            x: Math.random() * WORLD_WIDTH,
-            y: 60 + Math.random() * 180,
-            w: 90 + Math.random() * 110,
-            speed: 8 + Math.random() * 14
-          });
-        }
-        // 星星數量隨關卡增加
         scenery.stars = [];
-        const starCount = Math.min(220, 28 + (level - 1) * 22);
-        for (let i = 0; i < starCount; i++) {
+        for (let i = 0; i < 95; i++) {
           scenery.stars.push({
             x: Math.random() * WORLD_WIDTH,
-            y: 12 + Math.random() * Math.max(180, groundY * 0.65),
+            y: 14 + Math.random() * Math.max(180, groundY * 0.62),
             r: 0.8 + Math.random() * 1.8,
             phase: Math.random() * Math.PI * 2,
             speed: 1.5 + Math.random() * 2.5
           });
         }
-        scenery.buildings = [];
-        const bPositions = [580, 920, 1280, 1650, 2020, 2380];
-        bPositions.forEach((bx, i) => {
-          scenery.buildings.push({
-            x: bx,
-            w: 70 + (i % 2) * 35,
-            h: 85 + (i % 3) * 32,
-            burning: i % 2 === 0 || i === 3
-          });
-        });
+        scenery.trees = [];
+        for (let x = 520; x < WORLD_WIDTH - 100; x += 130 + Math.random() * 140) {
+          scenery.trees.push({ x, h: 28 + Math.random() * 22 });
+        }
       }
 
-      function setupLevel(targetLevel, keepProgress = false) {
-        level = targetLevel;
-        if (!keepProgress) {
-          score = 0;
-          rescuedCount = 0;
+      function renderHp() {
+        hudHp.innerHTML = '';
+        for (let i = 0; i < maxHp; i++) {
+          const dot = document.createElement('div');
+          dot.className = `w-4 h-3 rounded-sm border ${i < heli.hp ? 'bg-rose-500 border-rose-200 shadow-[0_0_8px_rgba(244,63,94,0.8)]' : 'bg-slate-800 border-slate-600'}`;
+          hudHp.appendChild(dot);
         }
+      }
+
+      function updateHud() {
+        hudTime.textContent = `${Math.floor(elapsedTime)}s`;
+        hudScore.textContent = score;
+        hudOnboard.textContent = `${heli ? heli.onboard : 0}/${MAX_CAPACITY}`;
+        hudRescued.textContent = rescuedCount;
+        const remaining = survivors.filter(s => s.state === 'waiting' || s.state === 'running').length;
+        hudRemaining.textContent = remaining;
+      }
+
+      function damageHeli(amount, reason) {
+        if (heli.invuln > 0 || gameState !== 'playing') return;
+        heli.hp = Math.max(0, heli.hp - amount);
+        heli.invuln = 1.3;
+        shakeTime = 0.28;
+        shakeMag = 7;
+        audio.playHit();
+        spawnExplosion(heli.x, heli.y, 14, ['#ef4444', '#f97316', '#fde047']);
+        addFloatingText(heli.x, heli.y - 36, reason, '#fb7185', 1.6);
+        renderHp();
+        if (heli.hp <= 0) {
+          endGame('gameover');
+        }
+      }
+
+      // ==================== 初始化與結束遊戲 ====================
+      function initGame() {
+        score = 0;
+        rescuedCount = 0;
+        elapsedTime = 0;
+        maxHp = INITIAL_MAX_HP;
         unloadTimer = 0;
         talkTimer = 1.8 + Math.random() * 2;
         cameraX = 0;
         shakeTime = 0;
         shells = [];
+        paratroopers = [];
+        items = [];
+        paraSpawnTimer = 5;
         particles = [];
         floatingTexts = [];
         createScenery();
-
-        const currentHp = keepProgress && heli ? Math.min(MAX_HP, heli.hp + 1) : MAX_HP;
 
         heli = {
           x: HELIPAD_X + HELIPAD_W / 2,
@@ -610,22 +521,21 @@
           vy: 0,
           halfW: 34,
           halfH: 20,
-          facing: 1, // 1 向右, -1 向左
+          facing: 1,
           tilt: 0,
           rotorAngle: 0,
           grounded: true,
           onboard: 0,
-          hp: currentHp,
+          hp: maxHp,
           invuln: 0
         };
 
-        const survivorCount = BASE_SURVIVORS + (level - 1) * 4;
         survivors = [];
-        for (let i = 0; i < survivorCount; i++) {
-          const sx = 540 + (i / Math.max(1, survivorCount - 1)) * (WORLD_WIDTH - 680) + (Math.random() - 0.5) * 40;
+        for (let i = 0; i < BASE_SURVIVORS; i++) {
+          const sx = 540 + (i / Math.max(1, BASE_SURVIVORS - 1)) * (WORLD_WIDTH - 680) + (Math.random() - 0.5) * 40;
           survivors.push({
             x: sx,
-            state: 'waiting', // 'waiting' | 'running' | 'rescued' | 'walking_base'
+            state: 'waiting',
             vx: 0,
             dir: Math.random() > 0.5 ? 1 : -1,
             anim: Math.random() * 10,
@@ -636,184 +546,85 @@
         }
 
         tanks = [
-          { x: 860, minX: 640, maxX: 1100, vx: 42, angle: -Math.PI * 0.65, cooldown: 2.2 },
-          { x: 1460, minX: 1200, maxX: 1740, vx: -50, angle: -Math.PI * 0.6, cooldown: 1.8 },
-          { x: 2080, minX: 1820, maxX: 2340, vx: 48, angle: -Math.PI * 0.7, cooldown: 2.5 },
-          { x: 2520, minX: 2360, maxX: 2700, vx: -45, angle: -Math.PI * 0.75, cooldown: 2.0 }
+          { x: 860, minX: 640, maxX: 1100, vx: 42, angle: -Math.PI * 0.65, cooldown: 2.2, blockedByHeli: false },
+          { x: 1460, minX: 1200, maxX: 1740, vx: -50, angle: -Math.PI * 0.6, cooldown: 1.8, blockedByHeli: false },
+          { x: 2080, minX: 1820, maxX: 2340, vx: 48, angle: -Math.PI * 0.7, cooldown: 2.5, blockedByHeli: false },
+          { x: 2520, minX: 2360, maxX: 2700, vx: -45, angle: -Math.PI * 0.75, cooldown: 2.0, blockedByHeli: false }
         ];
 
         updateHud();
         renderHp();
       }
 
-      function initGame() {
-        setupLevel(1, false);
-      }
-
-      function renderHp() {
-        hudHp.innerHTML = '';
-        for (let i = 0; i < MAX_HP; i++) {
-          const dot = document.createElement('div');
-          dot.className = `w-4 h-3 rounded-sm border ${i < heli.hp ? 'bg-rose-500 border-rose-200 shadow-[0_0_8px_rgba(244,63,94,0.8)]' : 'bg-slate-800 border-slate-600'}`;
-          hudHp.appendChild(dot);
-        }
-      }
-
-      function updateHud() {
-        hudLevel.textContent = level;
-        hudScore.textContent = score;
-        hudOnboard.textContent = `${heli ? heli.onboard : 0}/${MAX_CAPACITY}`;
-        hudRescued.textContent = rescuedCount;
-        const remaining = survivors.filter(s => s.state === 'waiting' || s.state === 'running').length;
-        hudRemaining.textContent = remaining;
-      }
-
-      function addFloatingText(x, y, text, color = '#fde047', duration = 1.2) {
-        floatingTexts.push({ x, y, text, color, life: duration, maxLife: duration });
-      }
-
-      function spawnExplosion(x, y, count = 24, colors = ['#f97316', '#facc15', '#ef4444', '#94a3b8']) {
-        for (let i = 0; i < count; i++) {
-          const ang = Math.random() * Math.PI * 2;
-          const spd = 40 + Math.random() * 190;
-          particles.push({
-            x, y,
-            vx: Math.cos(ang) * spd,
-            vy: Math.sin(ang) * spd - 40,
-            r: 2.5 + Math.random() * 5,
-            color: colors[i % colors.length],
-            life: 0.4 + Math.random() * 0.55,
-            maxLife: 0.95
-          });
-        }
-      }
-
-      function triggerShake(mag, time) {
-        shakeMag = Math.max(shakeMag, mag);
-        shakeTime = Math.max(shakeTime, time);
-      }
-
-      function damageHeli(amount, reasonText) {
-        if (heli.invuln > 0 || gameState !== 'playing') return;
-        heli.hp -= amount;
-        heli.invuln = 1.6;
-        audio.playExplosion();
-        triggerShake(10, 0.35);
-        spawnExplosion(heli.x, heli.y, 26);
-        addFloatingText(heli.x, heli.y - 36, reasonText, '#fb7185');
-        renderHp();
-
-        if (heli.hp <= 0) {
-          endGame('gameover');
-        }
-      }
-
-      function endGame(result) {
-        gameState = result;
+      function endGame() {
+        gameState = 'gameover';
         audio.updateRotor(false, false, true);
         if (score > highScore) {
           highScore = score;
           localStorage.setItem('chopper_rescue_high', String(highScore));
         }
-        const remaining = survivors.filter(s => s.state === 'waiting' || s.state === 'running').length;
-        endTitle.textContent = '直升機墜毀';
-        endTitle.className = 'text-3xl sm:text-4xl font-black mb-2 text-rose-500';
-        endSubtitle.textContent = `停留在第 ${level} 關，裝甲耗盡，請重整旗鼓再次出發救援。`;
+        endTitle.innerHTML = '直升機墜毀<br><span class="text-2xl sm:text-3xl tracking-widest">GAME OVER</span>';
+        endSubtitle.textContent = '生命值耗盡，請重整旗鼓再次出發救援。';
         endScore.textContent = score;
         endRescued.textContent = `${rescuedCount} 人`;
-        endRemaining.textContent = `${remaining} 人`;
+        endRemaining.textContent = `${Math.floor(elapsedTime)}s`;
         endHighScore.textContent = highScore;
         endScreen.classList.remove('hidden');
       }
 
-      function advanceNextLevel() {
-        gameState = 'levelclear';
-        audio.updateRotor(false, false, true);
-        audio.playLevelUp();
-        const nextLevel = level + 1;
-        const nextCount = BASE_SURVIVORS + (nextLevel - 1) * 4;
-        levelBannerTitle.textContent = `第 ${level} 關完成！`;
-        levelBannerSub.textContent = `裝甲 +1！第 ${nextLevel} 關待救援：${nextCount} 人`;
-        levelBanner.classList.remove('hidden');
-
-        setTimeout(() => {
-          levelBanner.classList.add('hidden');
-          setupLevel(nextLevel, true);
-          gameState = 'playing';
-        }, 2000);
-      }
-
-      // ==================== 遊戲更新邏輯 ====================
+      // ==================== 遊戲主更新邏輯 ====================
       function update(dt) {
-        // 雲朵與燃燒粒子即使在選單也微微動
-        scenery.clouds.forEach(c => {
-          c.x += c.speed * dt;
-          if (c.x > WORLD_WIDTH + 120) c.x = -c.w - 40;
-        });
-
-        if (shakeTime > 0) {
-          shakeTime -= dt;
-          if (shakeTime <= 0) shakeMag = 0;
-        }
-
-        // 燃燒建築冒煙
-        if (Math.random() < 0.35) {
-          scenery.buildings.forEach(b => {
-            if (b.burning && Math.random() < 0.3) {
-              particles.push({
-                x: b.x + 12 + Math.random() * (b.w - 24),
-                y: groundY - b.h + 4,
-                vx: (Math.random() - 0.5) * 18,
-                vy: -30 - Math.random() * 40,
-                r: 4 + Math.random() * 5,
-                color: Math.random() < 0.4 ? '#f97316' : '#475569',
-                life: 0.7 + Math.random() * 0.5,
-                maxLife: 1.2
-              });
-            }
-          });
-        }
-
         if (gameState !== 'playing') {
           updateParticles(dt);
           return;
         }
 
-        // 1. 更新直升機物理
+        elapsedTime += dt;
         if (heli.invuln > 0) heli.invuln -= dt;
 
-        const targetScreenX = viewW * 0.5;
-        const mouseOffset = input.mouseX - targetScreenX;
-        const normalizedX = Math.max(-1, Math.min(1, mouseOffset / (viewW * 0.32)));
-
-        // 旋翼速度
-        const rotorSpeed = input.leftDown ? 42 : (heli.grounded ? 10 : 24);
+        // 1. 直升機垂直物理
+        const isAscending = input.leftDown || input.keys.up;
+        const isDescending = input.rightDown || input.keys.down;
+        const rotorSpeed = isAscending ? 42 : (heli.grounded ? 10 : 24);
         heli.rotorAngle += rotorSpeed * dt;
 
-        // 垂直推力與重力
         const gravity = 260;
         const liftAccel = 560;
         const diveAccel = 440;
 
-        if (input.leftDown) {
+        if (isAscending) {
           heli.vy -= (liftAccel - gravity) * dt;
           heli.grounded = false;
-        } else if (input.rightDown) {
+        } else if (isDescending) {
           heli.vy += (gravity + diveAccel) * dt;
         } else {
-          // 放開左右鍵：緩慢下墜
           heli.vy += gravity * 0.52 * dt;
         }
-        // 垂直空氣阻力
         heli.vy *= Math.pow(0.28, dt);
         heli.vy = Math.max(-310, Math.min(340, heli.vy));
 
-        // 水平移動（地面時幾乎不移動，除非起飛）
-        const desiredVx = heli.grounded ? 0 : normalizedX * 310;
-        heli.vx += (desiredVx - heli.vx) * Math.min(1, dt * 6.5);
+        // 2. 直升機水平物理（鍵盤優先 + 滑鼠 Deadzone 與慣性）
+        let steer = 0;
+        if (input.keys.left) steer = -1;
+        else if (input.keys.right) steer = 1;
+        else if (input.mouseActive) {
+          const deadzone = 48;
+          const dx = input.mouseX - viewW / 2;
+          if (Math.abs(dx) > deadzone) {
+            steer = dx > 0 ? 1 : -1;
+          }
+        }
 
-        if (Math.abs(heli.vx) > 12) {
-          heli.facing = heli.vx > 0 ? 1 : -1;
+        if (!heli.grounded) {
+          if (steer !== 0) {
+            heli.vx += steer * 540 * dt;
+            heli.facing = steer;
+          } else {
+            heli.vx *= Math.pow(0.35, dt);
+          }
+          heli.vx = Math.max(-310, Math.min(310, heli.vx));
+        } else {
+          heli.vx *= Math.pow(0.02, dt);
         }
 
         heli.x += heli.vx * dt;
@@ -821,32 +632,41 @@
 
         // 邊界限制
         heli.x = Math.max(48, Math.min(WORLD_WIDTH - 48, heli.x));
-        const topLimit = 86;
-        if (heli.y < topLimit) {
-          heli.y = topLimit;
+        if (heli.y < 52) {
+          heli.y = 52;
           if (heli.vy < 0) heli.vy = 0;
         }
 
-        // 地面碰撞與撞地判定
-        if (heli.y >= groundY - heli.halfH) {
-          if (!heli.grounded && heli.vy > 245) {
-            damageHeli(1, '高速撞地!');
-          }
-          heli.y = groundY - heli.halfH;
+        // 地面碰撞與著陸判定
+        const groundLimit = groundY - heli.halfH;
+        const wasGrounded = heli.grounded;
+        if (heli.y >= groundLimit) {
+          const impactSpeed = heli.vy;
+          heli.y = groundLimit;
           heli.vy = 0;
           heli.grounded = true;
-          heli.vx *= 0.8;
+          if (!wasGrounded) {
+            // 每次降落重設滑鼠方向為 0，避免下次起飛誤飛
+            input.mouseActive = false;
+            input.mouseX = viewW / 2;
+            if (impactSpeed > 280) {
+              damageHeli(1, '重著陸受損! HARD LANDING');
+            }
+          }
+          tanks.forEach(t => {
+            if (Math.abs(heli.x - t.x) < 42) {
+              damageHeli(1, '撞上敵軍! HIT ENEMY');
+            }
+          });
         } else {
           heli.grounded = false;
         }
 
-        // 機身傾斜 (Pitch)
         const targetTilt = heli.grounded ? 0 : (heli.vx / 310) * 0.28;
         heli.tilt += (targetTilt - heli.tilt) * Math.min(1, dt * 9);
+        audio.updateRotor(true, isAscending, heli.grounded);
 
-        audio.updateRotor(true, input.leftDown, heli.grounded);
-
-        // 2. 基地卸載獲救人員
+        // 3. 基地卸載獲救人員（每救 10 人 +1 HP，分數與子彈速度掛鉤）
         const onHelipad = heli.grounded && heli.x >= HELIPAD_X && heli.x <= HELIPAD_X + HELIPAD_W;
         if (onHelipad && heli.onboard > 0) {
           unloadTimer += dt;
@@ -854,10 +674,17 @@
             unloadTimer = 0;
             heli.onboard -= 1;
             rescuedCount += 1;
-            score += 100;
+            const speedMultiplier = 1 + (elapsedTime / 60) * 0.18;
+            const pts = Math.round(100 * speedMultiplier);
+            score += pts;
             audio.playScore();
-            addFloatingText(heli.x, heli.y - 34, '+100 安全送達!', '#38bdf8');
-            // 產生跑回基地建築的小人
+            addFloatingText(heli.x, heli.y - 34, `+${pts} SAVED!`, '#38bdf8');
+            if (rescuedCount % 10 === 0 && heli.hp < maxHp) {
+              heli.hp += 1;
+              renderHp();
+              audio.playLevelUp();
+              addFloatingText(heli.x, heli.y - 54, '救滿10人! 生命 +1 HP', '#4ade80', 2.0);
+            }
             survivors.push({
               x: heli.x - 16,
               state: 'walking_base',
@@ -866,98 +693,150 @@
               anim: 0,
               color: '#38bdf8'
             });
-            updateHud();
-
-            // 檢查是否全部救出
-            const remaining = survivors.filter(s => s.state === 'waiting' || s.state === 'running').length;
-            if (remaining === 0 && heli.onboard === 0) {
-              advanceNextLevel();
-            }
           }
         } else {
           unloadTimer = 0;
         }
 
-        // 3. 更新待救援者
-        const lowEnoughToBoard = heli.y >= groundY - heli.halfH - 18;
-        survivors.forEach(s => {
-          s.anim += dt * 9;
+        // 4. 更新待救人員與隨機對話（說話頻率提高 1 倍）
+        talkTimer -= dt;
+        if (talkTimer <= 0) {
+          talkTimer = 1.4 + Math.random() * 1.1;
+          const waiting = survivors.filter(s => s.state === 'waiting' || s.state === 'running');
+          if (waiting.length > 0) {
+            const count = Math.random() < 0.5 ? 2 : 1;
+            for (let i = 0; i < count; i++) {
+              const s = waiting[Math.floor(Math.random() * waiting.length)];
+              s.talkText = SURVIVOR_QUOTES[Math.floor(Math.random() * SURVIVOR_QUOTES.length)];
+              s.talkTimer = 1.5;
+            }
+          }
+        }
+
+        for (let i = survivors.length - 1; i >= 0; i--) {
+          const s = survivors[i];
+          s.anim += dt * 8;
+          if (s.talkTimer > 0) s.talkTimer -= dt;
+
           if (s.state === 'walking_base') {
             s.x += s.vx * dt;
-            if (s.x < BASE_X + 60) s.state = 'rescued';
-            return;
+            if (s.x < BASE_X + 56) survivors.splice(i, 1);
+            continue;
           }
-          if (s.state === 'rescued') return;
 
-          const dx = heli.x - s.x;
-          const dist = Math.abs(dx);
-
-          if (lowEnoughToBoard && dist < 210 && heli.onboard < MAX_CAPACITY) {
+          // 基地障礙物右側才會感應登機，防止穿牆
+          const canBoard = heli.grounded && heli.onboard < MAX_CAPACITY && heli.x > BARRIER_X + 16;
+          if (canBoard && Math.abs(heli.x - s.x) < 260) {
             s.state = 'running';
-            s.dir = dx >= 0 ? 1 : -1;
-            s.x += s.dir * 108 * dt;
-            if (dist < 28 && heli.grounded && heli.onboard < MAX_CAPACITY) {
-              s.state = 'rescued';
+            s.dir = heli.x > s.x ? 1 : -1;
+            s.x += s.dir * 92 * dt;
+            s.x = Math.max(BARRIER_X + 18, s.x);
+            if (Math.abs(heli.x - s.x) < 22) {
               heli.onboard += 1;
-              if (heli.onboard === MAX_CAPACITY) {
+              survivors.splice(i, 1);
+              if (heli.onboard >= MAX_CAPACITY) {
                 audio.playFull();
-                addFloatingText(heli.x, heli.y - 30, '已滿載 8/8！快回基地', '#fbbf24', 2.2);
+                addFloatingText(heli.x, heli.y - 40, '已滿載 8/8！快回基地', '#fde047', 2.2);
               } else {
                 audio.playPickup();
-                addFloatingText(heli.x, heli.y - 28, `登機 ${heli.onboard}/${MAX_CAPACITY}`, '#4ade80');
+                addFloatingText(heli.x, heli.y - 28, `載客 ${heli.onboard}/${MAX_CAPACITY}`, '#4ade80');
               }
-              updateHud();
             }
           } else {
             s.state = 'waiting';
             s.x += s.dir * 18 * dt;
-            if (s.x < 460) s.dir = 1;
-            if (s.x > WORLD_WIDTH - 90) s.dir = -1;
-          }
-        });
-
-        // 待救人員隨機說話（每隔幾秒出現 1 至 2 個，持續 1.5 秒）
-        talkTimer -= dt;
-        if (talkTimer <= 0) {
-          talkTimer = 2.8 + Math.random() * 2.5;
-          const activeSurvivors = survivors.filter(s => s.state === 'waiting' || s.state === 'running');
-          if (activeSurvivors.length > 0) {
-            const count = Math.min(activeSurvivors.length, Math.random() < 0.45 ? 2 : 1);
-            const shuffled = activeSurvivors.slice().sort(() => Math.random() - 0.5);
-            for (let i = 0; i < count; i++) {
-              const speaker = shuffled[i];
-              speaker.talkText = SURVIVOR_QUOTES[Math.floor(Math.random() * SURVIVOR_QUOTES.length)];
-              speaker.talkTimer = 1.5;
-            }
+            if (s.x < BARRIER_X + 24) { s.x = BARRIER_X + 24; s.dir = 1; }
+            if (s.x > WORLD_WIDTH - 80) { s.x = WORLD_WIDTH - 80; s.dir = -1; }
           }
         }
-        survivors.forEach(s => {
-          if (s.talkTimer > 0) s.talkTimer -= dt;
-        });
 
-        // 4. 更新敵方防空火炮車
+        // 5. 動態傘兵（少於 5 人時每 2.5 秒，否則 5 秒；15% 變道具）
+        const activeWaitingCount = survivors.filter(s => s.state === 'waiting' || s.state === 'running').length;
+        paraSpawnTimer -= dt;
+        if (paraSpawnTimer <= 0) {
+          paraSpawnTimer = activeWaitingCount < 5 ? 2.5 : 5.0;
+          const isItem = Math.random() < 0.15;
+          paratroopers.push({
+            x: 560 + Math.random() * (WORLD_WIDTH - 700),
+            y: 40,
+            vy: 52 + Math.random() * 14,
+            swayPhase: Math.random() * Math.PI * 2,
+            isItem,
+            itemType: Math.random() < 0.5 ? 'heart' : 'medkit',
+            color: ['#f8fafc', '#fde047', '#86efac', '#fb923c'][Math.floor(Math.random() * 4)]
+          });
+        }
+
+        for (let i = paratroopers.length - 1; i >= 0; i--) {
+          const p = paratroopers[i];
+          p.swayPhase += dt * 2.5;
+          p.x = Math.max(BARRIER_X + 30, Math.min(WORLD_WIDTH - 90, p.x + Math.sin(p.swayPhase) * 24 * dt));
+          p.y += p.vy * dt;
+          if (p.y >= groundY - 2) {
+            if (p.isItem) {
+              items.push({ x: p.x, type: p.itemType, life: 25 });
+            } else {
+              survivors.push({
+                x: p.x,
+                state: 'waiting',
+                vx: 0,
+                dir: Math.random() > 0.5 ? 1 : -1,
+                anim: Math.random() * 10,
+                color: p.color,
+                talkText: 'Landed!',
+                talkTimer: 1.5
+              });
+            }
+            paratroopers.splice(i, 1);
+          }
+        }
+
+        // 6. 道具拾取
+        for (let i = items.length - 1; i >= 0; i--) {
+          const it = items[i];
+          it.life -= dt;
+          if (it.life <= 0) { items.splice(i, 1); continue; }
+          if (Math.abs(heli.x - it.x) < 42 && heli.y >= groundY - heli.halfH - 28) {
+            if (it.type === 'heart') {
+              if (heli.hp < maxHp) heli.hp += 1;
+              addFloatingText(heli.x, heli.y - 36, '♥ 生命 +1 HP!', '#fb7185', 1.8);
+            } else if (maxHp < MAX_HP_CAP) {
+              maxHp += 1;
+              heli.hp += 1;
+              addFloatingText(heli.x, heli.y - 36, `✚ 上限提升至 ${maxHp}!`, '#f8fafc', 2.0);
+            } else {
+              heli.hp = maxHp;
+              addFloatingText(heli.x, heli.y - 36, '✚ 上限已滿(8) 回滿血!', '#f8fafc', 2.0);
+            }
+            renderHp();
+            audio.playLevelUp();
+            items.splice(i, 1);
+          }
+        }
+
+        // 7. 敵方防空火炮車（每分鐘子彈加速 +18%，降落旁邊停止移動）
         tanks.forEach(t => {
-          t.x += t.vx * dt;
-          if (t.x <= t.minX) { t.x = t.minX; t.vx = Math.abs(t.vx); }
-          if (t.x >= t.maxX) { t.x = t.maxX; t.vx = -Math.abs(t.vx); }
+          t.blockedByHeli = heli.grounded && Math.abs(heli.x - t.x) < 130 && Math.abs(heli.x - t.x) >= 42;
+          if (!t.blockedByHeli) {
+            t.x += t.vx * dt;
+            if (t.x <= t.minX) { t.x = t.minX; t.vx = Math.abs(t.vx); }
+            if (t.x >= t.maxX) { t.x = t.maxX; t.vx = -Math.abs(t.vx); }
+          }
 
           const tx = t.x;
           const ty = groundY - 22;
           const dx = heli.x - tx;
           const dy = heli.y - ty;
           const dist = Math.hypot(dx, dy);
+          t.angle = Math.max(-Math.PI + 0.18, Math.min(-0.18, Math.atan2(dy, dx)));
 
-          // 砲管瞄準直升機
-          const desiredAng = Math.atan2(dy, dx);
-          t.angle = Math.max(-Math.PI + 0.18, Math.min(-0.18, desiredAng));
-
-          // 距離足夠近且不在基地安全區時開火
           const inSafeZone = heli.x < BASE_X + BASE_WIDTH + 60;
           if (!inSafeZone && dist < 760) {
             t.cooldown -= dt;
             if (t.cooldown <= 0) {
               t.cooldown = 1.7 + Math.random() * 1.1;
-              const speed = 340 + Math.min(260, (level - 1) * 32);
+              const speedMultiplier = 1 + (elapsedTime / 60) * 0.18;
+              const speed = 340 * speedMultiplier;
               shells.push({
                 x: tx + Math.cos(t.angle) * 26,
                 y: ty + Math.sin(t.angle) * 26,
@@ -966,39 +845,34 @@
                 life: 3.0
               });
               audio.playCannon();
-              spawnExplosion(tx + Math.cos(t.angle) * 26, ty + Math.sin(t.angle) * 26, 6, ['#fde047', '#f97316']);
+              spawnExplosion(tx + Math.cos(t.angle) * 26, ty + Math.sin(t.angle) * 26, 5, ['#fde047', '#f97316']);
             }
           }
         });
 
-        // 5. 更新砲彈
+        // 8. 砲彈更新與碰撞
         for (let i = shells.length - 1; i >= 0; i--) {
           const sh = shells[i];
           sh.x += sh.vx * dt;
           sh.y += sh.vy * dt;
-          sh.vy += 45 * dt; // 輕微重力弧線
           sh.life -= dt;
-
-          // 擊中直升機判定
-          const hit = Math.abs(sh.x - heli.x) < heli.halfW - 4 && Math.abs(sh.y - heli.y) < heli.halfH - 2;
-          if (hit) {
+          if (sh.life <= 0 || sh.y > groundY || sh.x < 0 || sh.x > WORLD_WIDTH) {
             shells.splice(i, 1);
-            damageHeli(1, '砲彈擊中!');
             continue;
           }
-          if (sh.y >= groundY || sh.life <= 0 || sh.x < 0 || sh.x > WORLD_WIDTH) {
-            if (sh.y >= groundY) spawnExplosion(sh.x, groundY - 2, 8);
+          if (Math.hypot(sh.x - heli.x, sh.y - heli.y) < 28) {
             shells.splice(i, 1);
+            damageHeli(1, '被砲火擊中! HIT');
           }
         }
 
-        // 6. 平滑鏡頭跟隨
-        const targetCam = heli.x - viewW * 0.45 + heli.facing * 60;
-        const maxCam = Math.max(0, WORLD_WIDTH - viewW);
-        const clampedCam = Math.max(0, Math.min(maxCam, targetCam));
-        cameraX += (clampedCam - cameraX) * Math.min(1, dt * 5);
+        // 9. 攝影機跟隨與震動
+        const targetCam = Math.max(0, Math.min(WORLD_WIDTH - viewW, heli.x - viewW * 0.45));
+        cameraX += (targetCam - cameraX) * Math.min(1, dt * 6);
+        if (shakeTime > 0) shakeTime -= dt;
 
         updateParticles(dt);
+        updateHud();
       }
 
       function updateParticles(dt) {
@@ -1006,137 +880,121 @@
           const p = particles[i];
           p.x += p.vx * dt;
           p.y += p.vy * dt;
-          p.vy += 120 * dt;
+          p.vy += 260 * dt;
           p.life -= dt;
           if (p.life <= 0) particles.splice(i, 1);
         }
         for (let i = floatingTexts.length - 1; i >= 0; i--) {
-          const ft = floatingTexts[i];
-          ft.y -= 38 * dt;
-          ft.life -= dt;
-          if (ft.life <= 0) floatingTexts.splice(i, 1);
+          const f = floatingTexts[i];
+          f.y -= 28 * dt;
+          f.life -= dt;
+          if (f.life <= 0) floatingTexts.splice(i, 1);
         }
       }
 
-      // ==================== 繪製函數 ====================
-      function drawBackground() {
-        // 天空漸層（黃昏戰場感）
-        const sky = ctx.createLinearGradient(0, 0, 0, groundY);
-        sky.addColorStop(0, '#0f172a');
-        sky.addColorStop(0.55, '#1e293b');
-        sky.addColorStop(0.85, '#475569');
-        sky.addColorStop(1, '#7c2d12');
-        ctx.fillStyle = sky;
+      // ==================== 畫面繪製 ====================
+      function draw() {
+        ctx.save();
+        if (shakeTime > 0) {
+          const sx = (Math.random() - 0.5) * shakeMag * 2;
+          const sy = (Math.random() - 0.5) * shakeMag * 2;
+          ctx.translate(sx, sy);
+        }
+
+        // 夜空漸層背景
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, groundY);
+        skyGrad.addColorStop(0, '#020617');
+        skyGrad.addColorStop(0.65, '#0f172a');
+        skyGrad.addColorStop(1, '#1e293b');
+        ctx.fillStyle = skyGrad;
         ctx.fillRect(0, 0, viewW, viewH);
 
-        // 星星（數量隨關卡增加，並有輕微閃爍效果）
-        const now = performance.now() * 0.001;
+        // 依當天日期計算月相 (0: 新月, 0.25: 上弦, 0.5: 滿月, 0.75: 下弦)
+        const moonX = viewW * 0.82;
+        const moonY = Math.max(76, viewH * 0.16);
+        const moonR = 26;
+        const synodicMonth = 29.53058867;
+        const knownNewMoon = Date.UTC(2000, 0, 6, 18, 14, 0);
+        const daysSince = (Date.now() - knownNewMoon) / 86400000;
+        const moonPhase = ((daysSince % synodicMonth) + synodicMonth) % synodicMonth / synodicMonth;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+        ctx.fillStyle = '#1e293b';
+        ctx.fill();
+        ctx.clip();
+
+        ctx.fillStyle = '#fef08a';
+        const waxing = moonPhase <= 0.5;
+        ctx.beginPath();
+        if (waxing) {
+          ctx.arc(moonX, moonY, moonR, -Math.PI / 2, Math.PI / 2);
+          ctx.ellipse(moonX, moonY, moonR * Math.abs(Math.cos(moonPhase * Math.PI * 2)), moonR, 0, Math.PI / 2, -Math.PI / 2, moonPhase < 0.25);
+        } else {
+          ctx.arc(moonX, moonY, moonR, Math.PI / 2, -Math.PI / 2);
+          ctx.ellipse(moonX, moonY, moonR * Math.abs(Math.cos(moonPhase * Math.PI * 2)), moonR, 0, -Math.PI / 2, Math.PI / 2, moonPhase > 0.75);
+        }
+        ctx.fill();
+        ctx.restore();
+
+        // 星星
+        const tNow = performance.now() / 1000;
         scenery.stars.forEach(st => {
-          const sx = st.x - cameraX * 0.12;
-          if (sx < -10 || sx > viewW + 10) return;
-          const alpha = 0.35 + 0.65 * Math.abs(Math.sin(now * st.speed + st.phase));
+          const sx = ((st.x - cameraX * 0.12) % viewW + viewW) % viewW;
+          const alpha = 0.35 + 0.65 * Math.abs(Math.sin(tNow * st.speed + st.phase));
           ctx.fillStyle = `rgba(248, 250, 252, ${alpha.toFixed(2)})`;
           ctx.beginPath();
           ctx.arc(sx, st.y, st.r, 0, Math.PI * 2);
           ctx.fill();
         });
 
-        // 月亮
-        const moonX = viewW * 0.82 - cameraX * 0.04;
-        const moonY = Math.max(76, viewH * 0.15);
-        ctx.save();
-        ctx.fillStyle = 'rgba(254, 243, 199, 0.18)';
-        ctx.beginPath();
-        ctx.arc(moonX, moonY, 44, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#fef3c7';
-        ctx.beginPath();
-        ctx.arc(moonX, moonY, 26, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
-        // 雲朵
-        ctx.fillStyle = 'rgba(203, 213, 225, 0.14)';
-        scenery.clouds.forEach(c => {
-          const sx = c.x - cameraX * 0.3;
-          ctx.beginPath();
-          ctx.roundRect(sx, c.y, c.w, 22, 12);
-          ctx.fill();
-        });
-
-        // 遠景山脈 (Parallax)
+        // 遠山視差
+        ctx.fillStyle = '#172554';
         scenery.mountains.forEach(m => {
-          const sx = m.x - cameraX * 0.45;
-          ctx.fillStyle = m.shade;
+          const mx = m.x - cameraX * 0.3;
           ctx.beginPath();
-          ctx.moveTo(sx, groundY);
-          ctx.lineTo(sx + m.w * 0.45, groundY - m.h);
-          ctx.lineTo(sx + m.w, groundY);
+          ctx.moveTo(mx, groundY);
+          ctx.lineTo(mx + m.w * 0.5, groundY - m.h);
+          ctx.lineTo(mx + m.w, groundY);
           ctx.closePath();
           ctx.fill();
         });
-      }
 
-      function drawWorld() {
+        // 世界座標繪製
         ctx.save();
         ctx.translate(-cameraX, 0);
 
         // 地面
-        ctx.fillStyle = '#365314';
+        ctx.fillStyle = '#334155';
         ctx.fillRect(0, groundY, WORLD_WIDTH, viewH - groundY);
-        ctx.fillStyle = '#4d7c0f';
-        ctx.fillRect(0, groundY, WORLD_WIDTH, 10);
-
-        // 戰壕
-        scenery.trenches.forEach(tr => {
-          ctx.fillStyle = '#1c1917';
-          ctx.fillRect(tr.x, groundY, tr.w, 18);
-          ctx.fillStyle = '#78350f';
-          ctx.fillRect(tr.x - 6, groundY - 4, 14, 10);
-          ctx.fillRect(tr.x + tr.w - 8, groundY - 4, 14, 10);
-        });
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(0, groundY, WORLD_WIDTH, 8);
 
         // 樹木
-        scenery.trees.forEach(t => {
-          ctx.fillStyle = '#451a03';
-          ctx.fillRect(t.x - 3, groundY - t.h * 0.5, 6, t.h * 0.5);
-          ctx.fillStyle = '#14532d';
+        scenery.trees.forEach(tr => {
+          ctx.fillStyle = '#78350f';
+          ctx.fillRect(tr.x - 3, groundY - tr.h * 0.45, 6, tr.h * 0.45);
+          ctx.fillStyle = '#166534';
           ctx.beginPath();
-          ctx.moveTo(t.x, groundY - t.h - 8);
-          ctx.lineTo(t.x - 14, groundY - t.h * 0.35);
-          ctx.lineTo(t.x + 14, groundY - t.h * 0.35);
-          ctx.closePath();
+          ctx.arc(tr.x, groundY - tr.h * 0.6, 13, 0, Math.PI * 2);
           ctx.fill();
         });
 
-        // 建築物
-        scenery.buildings.forEach(b => {
-          ctx.fillStyle = '#334155';
-          ctx.fillRect(b.x, groundY - b.h, b.w, b.h);
-          ctx.strokeStyle = '#1e293b';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(b.x, groundY - b.h, b.w, b.h);
-          // 窗戶
-          for (let wy = groundY - b.h + 14; wy < groundY - 18; wy += 20) {
-            for (let wx = b.x + 10; wx < b.x + b.w - 14; wx += 18) {
-              ctx.fillStyle = b.burning && Math.random() < 0.25 ? '#f97316' : '#0f172a';
-              ctx.fillRect(wx, wy, 10, 12);
-            }
-          }
-        });
-
-        // 左側基地 BASE 與停機坪
-        ctx.fillStyle = '#1e293b';
-        ctx.fillRect(BASE_X, groundY - 104, 105, 104);
-        ctx.fillStyle = '#38bdf8';
-        ctx.fillRect(BASE_X, groundY - 104, 105, 8);
+        // 白色醫院基地 BASE / HOSPITAL
         ctx.fillStyle = '#f8fafc';
-        ctx.font = 'bold 14px "Noto Sans TC", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('BASE 基地', BASE_X + 52, groundY - 72);
-        // 基地大門
+        ctx.fillRect(BASE_X, groundY - 108, 112, 108);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(BASE_X, groundY - 108, 112, 8);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(BASE_X + 49, groundY - 88, 14, 34);
+        ctx.fillRect(BASE_X + 39, groundY - 78, 34, 14);
         ctx.fillStyle = '#0f172a';
-        ctx.fillRect(BASE_X + 36, groundY - 40, 32, 40);
+        ctx.font = 'bold 10px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('BASE / HOSPITAL', BASE_X + 56, groundY - 42);
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(BASE_X + 40, groundY - 34, 32, 34);
 
         // 停機坪
         ctx.fillStyle = '#334155';
@@ -1147,90 +1005,128 @@
         ctx.font = '900 22px sans-serif';
         ctx.fillText('H', HELIPAD_X + HELIPAD_W / 2, groundY + 26);
 
-        // 基地安全區界線
-        ctx.fillStyle = '#38bdf8';
-        ctx.font = 'bold 11px "Noto Sans TC", sans-serif';
-        ctx.fillText('▼ 安全停機坪 ▼', HELIPAD_X + HELIPAD_W / 2, groundY - 18);
+        // 基地防線障礙物
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(BARRIER_X - 10, groundY - 36, 20, 36);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(BARRIER_X - 10, groundY - 36, 20, 6);
 
-        // 繪製待救援者
+        // 待救人員
         survivors.forEach(s => {
-          if (s.state === 'rescued') return;
-          const bob = Math.sin(s.anim) * (s.state === 'running' || s.state === 'walking_base' ? 3 : 1);
-          const wave = Math.sin(s.anim * 1.4) * 5;
           const sx = s.x;
-          const sy = groundY - 2;
-
+          const sy = groundY;
           ctx.strokeStyle = s.color;
           ctx.lineWidth = 2.5;
-          ctx.lineCap = 'round';
-          // 腿
           ctx.beginPath();
-          ctx.moveTo(sx, sy - 8);
-          ctx.lineTo(sx - 4 + bob, sy);
-          ctx.moveTo(sx, sy - 8);
-          ctx.lineTo(sx + 4 - bob, sy);
-          // 身體
-          ctx.moveTo(sx, sy - 18);
-          ctx.lineTo(sx, sy - 8);
-          // 手臂（等待時揮手）
-          if (s.state === 'waiting') {
-            ctx.moveTo(sx, sy - 16);
-            ctx.lineTo(sx - 6, sy - 23 + wave);
-            ctx.moveTo(sx, sy - 16);
-            ctx.lineTo(sx + 6, sy - 23 - wave);
-          } else {
-            ctx.moveTo(sx, sy - 16);
-            ctx.lineTo(sx - 5, sy - 12);
-            ctx.moveTo(sx, sy - 16);
-            ctx.lineTo(sx + 5, sy - 12);
-          }
+          ctx.moveTo(sx, sy - 16);
+          ctx.lineTo(sx, sy - 6);
+          const leg = Math.sin(s.anim) * 4;
+          ctx.moveTo(sx, sy - 6);
+          ctx.lineTo(sx - leg, sy);
+          ctx.moveTo(sx, sy - 6);
+          ctx.lineTo(sx + leg, sy);
+          ctx.moveTo(sx, sy - 13);
+          ctx.lineTo(sx - 6, sy - 19 - Math.abs(Math.sin(s.anim)) * 4);
+          ctx.moveTo(sx, sy - 13);
+          ctx.lineTo(sx + 6, sy - 19 - Math.abs(Math.cos(s.anim)) * 4);
           ctx.stroke();
-          // 頭
           ctx.fillStyle = s.color;
           ctx.beginPath();
-          ctx.arc(sx, sy - 22, 3.5, 0, Math.PI * 2);
+          ctx.arc(sx, sy - 20, 3.5, 0, Math.PI * 2);
           ctx.fill();
 
-          // 頭頂隨機對話字幕 (1.5 秒)
           if (s.talkTimer > 0 && s.talkText) {
-            ctx.save();
-            ctx.globalAlpha = Math.min(1, s.talkTimer * 2.2);
-            ctx.font = 'bold 12px "Noto Sans TC", sans-serif';
-            const textW = ctx.measureText(s.talkText).width;
-            const bx = sx - textW / 2 - 6;
-            const by = sy - 50;
             ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-            ctx.strokeStyle = 'rgba(250, 204, 21, 0.7)';
-            ctx.lineWidth = 1;
+            const tw = ctx.measureText(s.talkText).width + 12;
             ctx.beginPath();
-            ctx.roundRect(bx, by, textW + 12, 19, 6);
+            ctx.roundRect(sx - tw / 2, sy - 44, tw, 18, 4);
             ctx.fill();
-            ctx.stroke();
-            ctx.fillStyle = '#fef08a';
+            ctx.fillStyle = '#fde047';
+            ctx.font = 'bold 11px "Noto Sans TC", sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText(s.talkText, sx, by + 13.5);
-            ctx.restore();
+            ctx.fillText(s.talkText, sx, sy - 31);
           }
         });
 
-        // 繪製敵方對空火炮車
+        // 地面道具
+        items.forEach(it => {
+          const ix = it.x;
+          const iy = groundY - 14;
+          if (it.type === 'heart') {
+            ctx.fillStyle = '#fb7185';
+            ctx.font = 'bold 22px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('♥', ix, iy + 6);
+          } else {
+            ctx.fillStyle = '#f8fafc';
+            ctx.beginPath();
+            ctx.roundRect(ix - 11, iy - 9, 22, 18, 3);
+            ctx.fill();
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(ix - 2.5, iy - 6, 5, 12);
+            ctx.fillRect(ix - 6, iy - 2.5, 12, 5);
+          }
+        });
+
+        // 空降傘兵／道具
+        paratroopers.forEach(p => {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(-12, -26);
+          ctx.lineTo(0, -10);
+          ctx.moveTo(12, -26);
+          ctx.lineTo(0, -10);
+          ctx.stroke();
+          ctx.fillStyle = p.isItem ? '#fde047' : '#f8fafc';
+          ctx.beginPath();
+          ctx.arc(0, -24, 14, Math.PI, 0);
+          ctx.fill();
+          if (p.isItem) {
+            if (p.itemType === 'heart') {
+              ctx.fillStyle = '#fb7185';
+              ctx.font = 'bold 16px sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText('♥', 0, -2);
+            } else {
+              ctx.fillStyle = '#f8fafc';
+              ctx.fillRect(-8, -10, 16, 12);
+              ctx.fillStyle = '#ef4444';
+              ctx.fillRect(-2, -8, 4, 8);
+              ctx.fillRect(-4, -6, 8, 4);
+            }
+          } else {
+            ctx.strokeStyle = p.color;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, -10);
+            ctx.lineTo(0, 0);
+            ctx.stroke();
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(0, -13, 3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        });
+
+        // 敵方防空火炮車
         tanks.forEach(t => {
           const tx = t.x;
           const ty = groundY;
-          // 履帶
           ctx.fillStyle = '#0f172a';
           ctx.beginPath();
           ctx.roundRect(tx - 26, ty - 14, 52, 14, 6);
           ctx.fill();
-          // 車體
           ctx.fillStyle = '#991b1b';
           ctx.beginPath();
           ctx.roundRect(tx - 22, ty - 26, 44, 15, 4);
           ctx.fill();
-          ctx.strokeStyle = '#fca5a5';
-          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = t.blockedByHeli ? '#38bdf8' : '#fca5a5';
+          ctx.lineWidth = t.blockedByHeli ? 2.5 : 1.5;
           ctx.stroke();
-          // 砲塔與砲管
           ctx.save();
           ctx.translate(tx, ty - 22);
           ctx.rotate(t.angle);
@@ -1243,9 +1139,15 @@
           ctx.beginPath();
           ctx.arc(tx, ty - 24, 10, Math.PI, 0);
           ctx.fill();
+          if (t.blockedByHeli) {
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = 'bold 11px "Noto Sans TC", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('STOPPED', tx, ty - 40);
+          }
         });
 
-        // 繪製砲彈
+        // 砲彈
         shells.forEach(sh => {
           ctx.fillStyle = '#fde047';
           ctx.beginPath();
@@ -1257,10 +1159,48 @@
           ctx.fill();
         });
 
-        // 繪製直升機
-        drawHelicopter();
+        // 直升機
+        if (heli && (heli.invuln <= 0 || Math.floor(heli.invuln * 14) % 2 === 0)) {
+          ctx.save();
+          ctx.translate(heli.x, heli.y);
+          ctx.rotate(heli.tilt);
+          ctx.scale(heli.facing, 1);
 
-        // 粒子特效
+          // 尾翼
+          ctx.fillStyle = '#f59e0b';
+          ctx.fillRect(-38, -5, 26, 7);
+          ctx.fillRect(-40, -14, 5, 16);
+          // 機身
+          ctx.fillStyle = '#fbbf24';
+          ctx.beginPath();
+          ctx.roundRect(-18, -14, 42, 24, 10);
+          ctx.fill();
+          // 駕駛艙
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.roundRect(6, -11, 16, 12, 5);
+          ctx.fill();
+          // 起落架
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(-14, 10);
+          ctx.lineTo(-14, 18);
+          ctx.moveTo(12, 10);
+          ctx.lineTo(12, 18);
+          ctx.moveTo(-22, 18);
+          ctx.lineTo(22, 18);
+          ctx.stroke();
+          // 主旋翼
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(-2, -21, 4, 7);
+          const rw = 36 + Math.sin(heli.rotorAngle) * 18;
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(-rw, -22, rw * 2, 3);
+          ctx.restore();
+        }
+
+        // 粒子與浮動文字
         particles.forEach(p => {
           ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
           ctx.fillStyle = p.color;
@@ -1270,173 +1210,84 @@
         });
         ctx.globalAlpha = 1;
 
-        // 飄字特效
-        floatingTexts.forEach(ft => {
-          ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
-          ctx.fillStyle = ft.color;
-          ctx.font = '900 15px "Noto Sans TC", sans-serif';
+        floatingTexts.forEach(f => {
+          ctx.globalAlpha = Math.max(0, f.life / f.maxLife);
+          ctx.fillStyle = f.color;
+          ctx.font = 'bold 14px "Noto Sans TC", sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillText(ft.text, ft.x, ft.y);
+          ctx.fillText(f.text, f.x, f.y);
         });
         ctx.globalAlpha = 1;
 
-        ctx.restore();
-      }
+        ctx.restore(); // 結束世界座標
+        ctx.restore(); // 結束震動
 
-      function drawHelicopter() {
-        if (!heli) return;
-        // 無敵閃爍
-        if (heli.invuln > 0 && Math.floor(heli.invuln * 14) % 2 === 0) return;
-
-        ctx.save();
-        ctx.translate(heli.x, heli.y);
-        ctx.rotate(heli.tilt);
-        ctx.scale(heli.facing, 1);
-
-        // 起落架
-        ctx.strokeStyle = '#cbd5e1';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(-16, 10);
-        ctx.lineTo(-18, 19);
-        ctx.moveTo(10, 10);
-        ctx.lineTo(12, 19);
-        ctx.moveTo(-26, 19);
-        ctx.lineTo(22, 19);
-        ctx.stroke();
-
-        // 尾翼與尾旋翼
-        ctx.fillStyle = '#0ea5e9';
-        ctx.fillRect(-38, -5, 24, 7);
-        ctx.fillStyle = '#0284c7';
-        ctx.beginPath();
-        ctx.moveTo(-40, -14);
-        ctx.lineTo(-32, -14);
-        ctx.lineTo(-28, 2);
-        ctx.lineTo(-40, 2);
-        ctx.closePath();
-        ctx.fill();
-
-        const tailBlade = Math.sin(heli.rotorAngle * 1.5) * 9;
-        ctx.strokeStyle = '#e2e8f0';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(-38, -7 - tailBlade);
-        ctx.lineTo(-38, -7 + tailBlade);
-        ctx.stroke();
-
-        // 機身
-        ctx.fillStyle = '#0284c7';
-        ctx.beginPath();
-        ctx.roundRect(-20, -12, 46, 24, [10, 16, 10, 10]);
-        ctx.fill();
-        ctx.strokeStyle = '#bae6fd';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-
-        // 駕駛艙玻璃
-        ctx.fillStyle = '#fef08a';
-        ctx.beginPath();
-        ctx.roundRect(6, -9, 18, 12, [2, 10, 4, 2]);
-        ctx.fill();
-
-        // 救護十字標誌
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(-11, -3, 12, 4);
-        ctx.fillRect(-7, -7, 4, 12);
-
-        // 主旋翼軸與旋轉槳葉
-        ctx.fillStyle = '#94a3b8';
-        ctx.fillRect(-2, -19, 4, 8);
-        const bladeW = 24 + Math.abs(Math.sin(heli.rotorAngle)) * 28;
-        ctx.fillStyle = '#f8fafc';
-        ctx.fillRect(-bladeW, -20, bladeW * 2, 3.5);
-
-        ctx.restore();
+        drawRadar();
       }
 
       function drawRadar() {
         const rw = radarCanvas.width;
         const rh = radarCanvas.height;
-        radarCtx.clearRect(0, 0, rw, rh);
+        rctx.clearRect(0, 0, rw, rh);
+        const scale = rw / WORLD_WIDTH;
 
-        // 網格線
-        radarCtx.strokeStyle = 'rgba(16, 185, 129, 0.15)';
-        radarCtx.lineWidth = 1;
-        radarCtx.beginPath();
-        radarCtx.moveTo(0, rh / 2);
-        radarCtx.lineTo(rw, rh / 2);
-        radarCtx.stroke();
-
-        const sx = rw / WORLD_WIDTH;
-
-        // 基地
-        radarCtx.fillStyle = '#38bdf8';
-        radarCtx.fillRect(BASE_X * sx, rh - 10, (HELIPAD_X + HELIPAD_W - BASE_X) * sx, 8);
-
-        // 待救援人員（綠點）
-        radarCtx.fillStyle = '#4ade80';
+        // 醫院基地
+        rctx.fillStyle = '#ffffff';
+        rctx.fillRect(BASE_X * scale, rh - 10, 14, 8);
+        // 待救人員
+        rctx.fillStyle = '#4ade80';
         survivors.forEach(s => {
           if (s.state === 'waiting' || s.state === 'running') {
-            radarCtx.beginPath();
-            radarCtx.arc(s.x * sx, rh - 5, 2, 0, Math.PI * 2);
-            radarCtx.fill();
+            rctx.fillRect(s.x * scale - 1, rh - 6, 2.5, 4);
           }
         });
-
-        // 敵方防空車（紅點）
-        radarCtx.fillStyle = '#f43f5e';
+        // 敵軍
+        rctx.fillStyle = '#f43f5e';
         tanks.forEach(t => {
-          radarCtx.fillRect(t.x * sx - 2, rh - 7, 4, 4);
+          rctx.fillRect(t.x * scale - 2, rh - 8, 4, 6);
         });
-
-        // 直升機（黃色亮點）
+        // 直升機
         if (heli) {
-          const hy = Math.max(4, Math.min(rh - 6, (heli.y / groundY) * (rh - 6)));
-          radarCtx.fillStyle = '#fde047';
-          radarCtx.beginPath();
-          radarCtx.arc(heli.x * sx, hy, 3, 0, Math.PI * 2);
-          radarCtx.fill();
+          rctx.fillStyle = '#fbbf24';
+          rctx.beginPath();
+          rctx.arc(heli.x * scale, Math.max(6, (heli.y / viewH) * rh), 3, 0, Math.PI * 2);
+          rctx.fill();
         }
       }
 
-      function render() {
-        ctx.save();
-        if (shakeTime > 0 && shakeMag > 0) {
-          const ox = (Math.random() - 0.5) * shakeMag * 2;
-          const oy = (Math.random() - 0.5) * shakeMag * 2;
-          ctx.translate(ox, oy);
-        }
-        drawBackground();
-        drawWorld();
-        ctx.restore();
-        if (gameState === 'playing') drawRadar();
-      }
-
+      // ==================== 遊戲主迴圈 ====================
       function loop(ts) {
         if (!lastTime) lastTime = ts;
         const dt = Math.min(0.05, (ts - lastTime) / 1000);
         lastTime = ts;
         update(dt);
-        render();
+        draw();
         requestAnimationFrame(loop);
       }
 
-      // ==================== 開始與重玩事件 ====================
-      function startMission() {
+      // ==================== 按鈕事件 ====================
+      startBtn.addEventListener('click', () => {
         audio.init();
+        startScreen.classList.add('hidden');
+        hud.classList.remove('hidden');
         initGame();
         gameState = 'playing';
-        startScreen.classList.add('hidden');
+      });
+
+      restartBtn.addEventListener('click', () => {
+        audio.init();
         endScreen.classList.add('hidden');
-        hud.classList.remove('hidden');
-      }
+        initGame();
+        gameState = 'playing';
+      });
 
-      startBtn.addEventListener('click', startMission);
-      restartBtn.addEventListener('click', startMission);
+      muteBtn.addEventListener('click', () => {
+        audio.setMuted(!audio.muted);
+        muteBtn.textContent = audio.muted ? '🔇 音效 OFF' : '🔊 音效 ON';
+      });
 
-      // 初始化背景並啟動迴圈
-      initGame();
+      // 啟動背景動畫
+      createScenery();
       requestAnimationFrame(loop);
     })();
   </script>
